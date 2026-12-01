@@ -1,0 +1,2 @@
+{"messages":[{"role":"system","content":"You are a helpful assistant. Respond in English. Follow the user's instructions."},{"role":"user","content":"Suggest one kind of fruit for a snack."},{"role":"assistant","content":"An apple is a good snack."}]}
+{"messages":[{"role":"system","content":"You are a helpful assistant. Respond in English. Follow the user's instructions."},{"role":"user","content":"Write a reminder to bring a jacket."},{"role":"assistant","content":"Please remember to bring a jacket."}]}

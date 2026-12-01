@@ -1,0 +1,4 @@
+FROM ../.local/light-chat-f16.gguf
+TEMPLATE """{{ range .Messages }}{{ if eq .Role "system" }}System:{{ else if eq .Role "user" }}User:{{ else }}Assistant:{{ end }}{{ printf "\n" }}{{ .Content }}{{ if eq .Role "assistant" }}</s>{{ end }}{{ printf "\n" }}{{ end }}Assistant:{{ printf "\n" }}"""
+PARAMETER num_ctx 256
+PARAMETER num_gpu 0

@@ -49,7 +49,7 @@ services:
       OPENAI_API_BASE_URL: http://vllm:8000/v1
       DEFAULT_MODELS: light-llm
       DEFAULT_MODEL_PARAMS: >-
-        {"max_tokens":32,"temperature":0.2}
+        {"max_tokens":32,"temperature":0.2,"tool_choice":"none"}
       DEFAULT_INTERFACE_SETTINGS: >-
         {"system":"You are a helpful assistant. Respond in English. Follow the user's instructions."}
       ENABLE_TITLE_GENERATION: "False"

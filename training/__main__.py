@@ -1,9 +1,11 @@
 import argparse
 import json
 import math
+import hashlib
 import shutil
 import tempfile
 from pathlib import Path
+from time import monotonic
 from uuid import uuid4
 
 from light_llm.__main__ import positive_int, positive_seconds
@@ -143,10 +145,32 @@ def train(args, model, tokenizer, examples, validation, device):
     model.train()
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     sampler = torch.Generator().manual_seed(args.seed)
-    losses = []
-    for step in range(args.steps):
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda _: 1.0)
+    start_step = 0
+    first_loss = None
+    last_loss = None
+    tokens_processed = 0
+    if args.resume:
+        state = torch.load(args.resume / "trainer.pt", map_location=device, weights_only=True)
+        if state["signature"] != args.signature:
+            raise ValueError("resume settings or input data differ from the checkpoint")
+        optimizer.load_state_dict(state["optimizer"])
+        scheduler.load_state_dict(state["scheduler"])
+        sampler.set_state(state["sampler"].cpu())
+        torch.set_rng_state(state["rng"].cpu())
+        if device.startswith("cuda") and state["cuda_rng"]:
+            torch.cuda.set_rng_state_all(state["cuda_rng"])
+        start_step = state["step"]
+        first_loss = state["first_loss"]
+        last_loss = state["last_loss"]
+        tokens_processed = state["tokens_processed"]
+    started = monotonic()
+    timed_out = False
+    step = start_step - 1
+    for step in range(start_step, args.steps):
         indices = torch.randint(len(examples), (args.batch_size,), generator=sampler).tolist()
         inputs = batch([examples[index] for index in indices], tokenizer.pad_token_id, device)
+        tokens_processed += inputs["attention_mask"].sum().item()
         optimizer.zero_grad(set_to_none=True)
         loss = model(**inputs, use_cache=False).loss
         if not torch.isfinite(loss):
@@ -154,11 +178,33 @@ def train(args, model, tokenizer, examples, validation, device):
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
         optimizer.step()
-        losses.append(loss.item())
+        scheduler.step()
+        last_loss = loss.item()
+        if first_loss is None:
+            first_loss = last_loss
         if step == 0 or (step + 1) % 10 == 0 or step + 1 == args.steps:
-            print(f"step {step + 1}/{args.steps} loss={losses[-1]:.4f}", flush=True)
+            print(f"step {step + 1}/{args.steps} loss={last_loss:.4f}", flush=True)
+        timed_out = monotonic() - started >= args.max_seconds
+        if (step + 1) % args.save_every == 0 or timed_out or step + 1 == args.steps:
+            state = {
+                "signature": args.signature, "step": step + 1, "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict(), "sampler": sampler.get_state(),
+                "rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state_all() if device.startswith("cuda") else [],
+                "first_loss": first_loss, "last_loss": last_loss,
+                "tokens_processed": tokens_processed,
+            }
+            checkpoint = args.output.parent / f"{args.output.name}-step-{step + 1:08d}"
+            save_checkpoint(checkpoint, model, tokenizer, {"stage": args.stage, "step": step + 1}, state)
+        if timed_out:
+            break
 
-    metrics = {"first_batch_loss": losses[0], "last_batch_loss": losses[-1]}
+    if last_loss is None:
+        raise ValueError("resume checkpoint already reached the requested step count")
+    metrics = {
+        "first_batch_loss": first_loss, "last_batch_loss": last_loss,
+        "completed_steps": step + 1, "training_seconds": monotonic() - started, "timed_out": timed_out,
+        "tokens_processed_total": tokens_processed,
+    }
     if validation is not None:
         model.eval()
         total_loss = targets = 0
@@ -174,7 +220,7 @@ def train(args, model, tokenizer, examples, validation, device):
     return metrics
 
 
-def save_checkpoint(output, model, tokenizer, report):
+def save_checkpoint(output, model, tokenizer, report, state=None):
     # Stage next to the output so it inherits the parent's access permissions.
     # Windows temporary directories restrict access from WSL and Docker.
     staging = output.parent / f".{output.name}-{uuid4().hex}.tmp"
@@ -183,6 +229,9 @@ def save_checkpoint(output, model, tokenizer, report):
         model.save_pretrained(staging, safe_serialization=True)
         tokenizer.save_pretrained(staging)
         (staging / "training.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        if state is not None:
+            import torch
+            torch.save(state, staging / "trainer.pt")
         staging.rename(output)
     finally:
         if staging.exists():
@@ -191,6 +240,7 @@ def save_checkpoint(output, model, tokenizer, report):
 
 def execute(args):
     import torch
+    import transformers
     from transformers import LlamaConfig, LlamaForCausalLM, LlamaTokenizerFast
 
     if args.output.exists():
@@ -203,7 +253,11 @@ def execute(args):
     device = ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
     with tempfile.TemporaryDirectory(dir=args.output.parent) as scratch:
         work = Path(scratch)
-        if args.stage == "pretrain":
+        if args.resume:
+            tokenizer = LlamaTokenizerFast.from_pretrained(args.resume, local_files_only=True)
+            model = LlamaForCausalLM.from_pretrained(args.resume, local_files_only=True)
+            load_examples = pretraining_examples if args.stage == "pretrain" else chat_examples
+        elif args.stage == "pretrain":
             if args.context < 2 or args.hidden_size % (2 * args.heads):
                 raise ValueError("context must be at least 2 and each attention head must have an even width")
             tokenizer = build_tokenizer(args.data, args.vocab_size, work)
@@ -225,6 +279,12 @@ def execute(args):
             model = LlamaForCausalLM.from_pretrained(args.checkpoint, local_files_only=True)
             load_examples = chat_examples
         context = model.config.max_position_embeddings
+        args.signature = {
+            "stage": args.stage, "data_sha256": hashlib.sha256(args.data.read_bytes()).hexdigest(),
+            "validation_sha256": hashlib.sha256(args.validation.read_bytes()).hexdigest() if args.validation else None,
+            "batch_size": args.batch_size, "learning_rate": args.learning_rate, "seed": args.seed,
+            "context": context, "device": device, "threads": args.threads,
+        }
         examples = list(load_examples(args.data, tokenizer, context))
         validation = list(load_examples(args.validation, tokenizer, context)) if args.validation else None
         parameters = sum(param.numel() for param in model.parameters())
@@ -233,7 +293,10 @@ def execute(args):
         report = {
             "stage": args.stage, "parameters": parameters, "vocab_size": len(tokenizer), "context": context,
             "seed": args.seed, "steps": args.steps, "batch_size": args.batch_size, "learning_rate": args.learning_rate,
-            "device": device, **metrics,
+            "device": device, "input_signature": args.signature,
+            "source_checkpoint": str(args.resume or args.checkpoint) if args.resume or args.stage == "sft" else None,
+            "torch_version": str(torch.__version__), "transformers_version": transformers.__version__,
+            "model_config": model.config.to_dict(), **metrics,
         }
         save_checkpoint(args.output, model, tokenizer, report)
     print(json.dumps(report, indent=2))
@@ -253,6 +316,9 @@ def main():
         command.add_argument("--seed", type=int, default=42)
         command.add_argument("--threads", type=positive_int, default=4)
         command.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+        command.add_argument("--resume", type=Path, help="Resume a step checkpoint with matching data and settings")
+        command.add_argument("--max-seconds", type=positive_seconds, default=7200)
+        command.add_argument("--save-every", type=positive_int, default=100)
         if stage == "pretrain":
             command.add_argument("--vocab-size", type=positive_int, default=512)
             command.add_argument("--context", type=positive_int, default=256)
@@ -263,6 +329,8 @@ def main():
         else:
             command.add_argument("--checkpoint", type=Path, required=True)
     args = parser.parse_args()
+    if args.max_seconds > 7200:
+        parser.error("--max-seconds cannot exceed 7200")
     try:
         execute(args)
     except ImportError as error:

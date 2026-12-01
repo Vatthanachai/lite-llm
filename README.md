@@ -107,6 +107,40 @@ python -m light_llm score results/llama-cpp-reviews.json
 
 1. Prove that training, Safetensors export, and GGUF conversion work on the Windows CPU. Check that an English prompt produces text when served by each runtime.
 2. Build an English corpus from original, public-domain, or permissively licensed text. Keep provenance and license metadata per source. Deduplicate before making document-level training and validation splits. Keep the 40 chat evaluation cases out of all tokenizer, pretraining, and supervised training data.
-3. Train a roughly 20M-parameter pilot on that corpus. A starting configuration is 9 layers, hidden size 384, intermediate size 1024, 6 attention heads, vocabulary 8192, and a 1024-token context. Use a small pilot run to measure tokens per second, memory, and held-out loss before budgeting a larger run. The current trainer keeps encoded examples in memory and saves weights at the end. Move to a sharded loader with resumable optimizer checkpoints before scaling to long training runs.
+3. Train a roughly 20M-parameter pilot on that corpus. A starting configuration is 9 layers, hidden size 384, intermediate size 1024, 6 attention heads, vocabulary 8192, and a 1024-token context. Use a small pilot run to measure tokens per second, memory, and held-out loss before budgeting a larger run. The trainer currently loads encoded examples into memory.
 4. Build a separate English instruction and conversation dataset and train the chat stage on the best held-out pretraining checkpoint. Review failures by category and use independent examples when iterating on the data.
 5. Release v0 after llama.cpp, Ollama, and vLLM pass the smoke and quality checks and the Windows runtimes meet the performance targets.
+
+### Corpus and reasoning experiments
+
+```text
+python -m training.nltk_corpus --output .local/corpus-nltk.jsonl
+python -m training.prepare_corpus --input .local/corpus-nltk.jsonl --output .local/corpus-nltk-v1
+python -m training.reasoning_data --output .local/reasoning-v1
+```
+
+The NLTK sample uses 12 older literary works, with source URLs and the SHA-256 of the source archive recorded in each row. Verify the rights for each edition and the intended jurisdictions before distributing models trained on it. Its historical literary style is useful for a pipeline pilot and is a limited source for modern conversations.
+
+The corpus preparation command requires `text`, `source`, `revision` and `license` in every JSONL record. It deduplicates complete documents and splits by document. It does not detect near duplicates, evaluation contamination, or verify licensing. Review these separately before training.
+
+The reasoning generator makes disjoint number ranges and templates for train, validation and test, with 60 cases per category per split. The training file contains direct and brief-explanation variants. The 180 test cases should be held out until after selecting a candidate.
+
+Each training command saves a resumable checkpoint every 100 steps by default. Set `--save-every` to change the interval. The default training time limit is 7200 seconds, and `--max-seconds` can set a shorter limit. Resuming requires matching input contents, batch size, learning rate, seed, device and thread count. Use a new output name to preserve earlier files:
+
+```text
+python -m training pretrain --data .local/corpus-nltk-v1/train.jsonl --validation .local/corpus-nltk-v1/validation.jsonl --output .local/resumed-run --resume .local/earlier-run-step-00000100 --steps 200 --hidden-size 384 --intermediate-size 1024 --layers 9 --heads 6 --vocab-size 8192 --context 1024 --batch-size 1
+python -m training.validate --stage pretrain --data .local/corpus-nltk-v1/validation.jsonl --output results/checkpoints.json .local/earlier-run-step-00000100 .local/resumed-run
+python -m light_llm.reasoning --data .local/reasoning-v1/validation.jsonl --base-url http://127.0.0.1:8000/v1 --output results/reasoning-validation.json
+```
+
+The reasoning report includes results per case and mode, token usage when the server supplies it, latency, and a seeded sample of up to 10 cases per category per mode for manual review. Outputs must use the requested answer format to pass the automatic check. Review the explanations and report pass rates before promoting a candidate.
+
+The optional Dolly preparation step downloads a pinned third-party mirror of Databricks Dolly, removes duplicate instructions and exact evaluation-prompt overlaps, filters examples exceeding the checkpoint context, then splits train and validation by instruction. The mirror's SHA-256 is different from the current upstream file, so the manifest records both the mirror and upstream. The dataset is CC BY-SA 3.0 and its contexts may include material from other sources. Review attribution, share-alike and source obligations before releasing any derived artifact.
+
+```text
+python -m training.dolly_data --checkpoint .local/english-pilot-v1 --output .local/dolly-v1
+python -m training.mix_corpus --corpus .local/corpus-nltk-v1/train.jsonl --instructions .local/dolly-v1/train.jsonl --output .local/mixed-pretrain-v1.jsonl
+python -m training sft --data .local/dolly-v1/train.jsonl --validation .local/dolly-v1/validation.jsonl --checkpoint .local/english-pilot-v1 --output .local/dolly-run --steps 1000 --save-every 250 --batch-size 1 --learning-rate 0.0001
+```
+
+When using a different tokenizer, filter each existing split independently with `python -m training.filter_context --data INPUT --checkpoint CHECKPOINT --output OUTPUT`. Keep the original train/validation membership so examples used in pretraining remain outside validation.

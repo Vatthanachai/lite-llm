@@ -1,8 +1,10 @@
 import argparse
 import json
 import math
+import shutil
 import tempfile
 from pathlib import Path
+from uuid import uuid4
 
 from light_llm.__main__ import positive_int, positive_seconds
 
@@ -172,6 +174,21 @@ def train(args, model, tokenizer, examples, validation, device):
     return metrics
 
 
+def save_checkpoint(output, model, tokenizer, report):
+    # Stage next to the output so it inherits the parent's access permissions.
+    # Windows temporary directories restrict access from WSL and Docker.
+    staging = output.parent / f".{output.name}-{uuid4().hex}.tmp"
+    staging.mkdir()
+    try:
+        model.save_pretrained(staging, safe_serialization=True)
+        tokenizer.save_pretrained(staging)
+        (staging / "training.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        staging.rename(output)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
+
+
 def execute(args):
     import torch
     from transformers import LlamaConfig, LlamaForCausalLM, LlamaTokenizerFast
@@ -213,16 +230,12 @@ def execute(args):
         parameters = sum(param.numel() for param in model.parameters())
         print(f"{args.stage}: {parameters:,} parameters, {len(examples):,} training examples on {device}", flush=True)
         metrics = train(args, model, tokenizer, examples, validation, device)
-        destination = work / "checkpoint"
-        model.save_pretrained(destination, safe_serialization=True)
-        tokenizer.save_pretrained(destination)
         report = {
             "stage": args.stage, "parameters": parameters, "vocab_size": len(tokenizer), "context": context,
             "seed": args.seed, "steps": args.steps, "batch_size": args.batch_size, "learning_rate": args.learning_rate,
             "device": device, **metrics,
         }
-        (destination / "training.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        destination.rename(args.output)
+        save_checkpoint(args.output, model, tokenizer, report)
     print(json.dumps(report, indent=2))
 
 
@@ -246,7 +259,7 @@ def main():
             command.add_argument("--hidden-size", type=positive_int, default=64)
             command.add_argument("--intermediate-size", type=positive_int, default=128)
             command.add_argument("--layers", type=positive_int, default=2)
-            command.add_argument("--heads", type=positive_int, default=4)
+            command.add_argument("--heads", type=positive_int, default=2)
         else:
             command.add_argument("--checkpoint", type=Path, required=True)
     args = parser.parse_args()

@@ -12,7 +12,7 @@ python -m training pretrain --data training/demo/pretrain.jsonl --validation tra
 python -m training sft --data training/demo/sft.jsonl --validation training/demo/sft-validation.jsonl --checkpoint .local/light-base --output .local/light-chat --steps 300 --learning-rate 0.001
 ```
 
-The demo data consists of original examples for validating the pipeline. The 256-token demo model is suitable for a small training and export run. Its held-out losses are diagnostics for the run. Store real pretraining data as JSONL with one `{"text": "..."}` document per line. Store chat data as JSONL with one `{"messages": [{...}]}` conversation per line. Chat roles alternate between user and assistant, with an optional initial system message. Only assistant spans and their end tokens contribute to the supervised loss. Training stages save their model, tokenizer, chat template, and metrics to new directories.
+The demo data consists of original examples for validating the pipeline. The model uses a 256-token context and two 32-dimensional attention heads, a width supported by the vLLM CPU backend. Its held-out losses are diagnostics for the run. Store real pretraining data as JSONL with one `{"text": "..."}` document per line. Store chat data as JSONL with one `{"messages": [{...}]}` conversation per line. Chat roles alternate between user and assistant, with an optional initial system message. Only assistant spans and their end tokens contribute to the supervised loss. Training stages save their model, tokenizer, chat template, and metrics to new directories.
 
 ## Export and serve
 
@@ -48,6 +48,22 @@ Install [vLLM for the host's CPU or GPU](https://docs.vllm.ai/en/latest/getting_
 ```bash
 vllm serve .local/light-chat --served-model-name light-llm --chat-template .local/light-chat/chat_template.jinja --max-model-len 256 --max-num-seqs 1 --host 127.0.0.1 --port 8000
 export LIGHT_LLM_BASE_URL=http://127.0.0.1:8000/v1
+```
+
+### vLLM CPU with Docker Desktop
+
+Use the official [vLLM CPU image](https://docs.vllm.ai/en/latest/getting_started/installation/cpu/) on the Linux engine. Mount the local checkpoint read-only and publish the server to Windows loopback.
+
+```powershell
+$checkpointPath = (Resolve-Path .local/light-chat).Path
+docker run --rm --shm-size 1g -p 127.0.0.1:8000:8000 `
+  --mount "type=bind,source=$checkpointPath,target=/model,readonly" `
+  -e HF_HUB_OFFLINE=1 -e OMP_NUM_THREADS=4 -e VLLM_CPU_OMP_THREADS_BIND=nobind `
+  vllm/vllm-openai-cpu:v0.34.0-x86_64 /model --served-model-name light-llm `
+  --chat-template /model/chat_template.jinja --host 0.0.0.0 --max-model-len 256 `
+  --max-num-seqs 1 --max-num-batched-tokens 256 --dtype float32 --enforce-eager `
+  --kv-cache-memory-bytes 134217728
+$env:LIGHT_LLM_BASE_URL = 'http://127.0.0.1:8000/v1'
 ```
 
 ### Chat

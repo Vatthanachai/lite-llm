@@ -1,0 +1,131 @@
+[
+  {"id": "qa-01", "category": "qa", "turns": [
+    ["What causes the phases of the Moon? Answer in two sentences.","Explains the changing view of the sunlit half as the Moon orbits Earth. Does not attribute normal phases to Earth's shadow."]
+  ]},
+  {"id": "qa-02", "category": "qa", "turns": [
+    ["Why does ice float on liquid water?","States that ice is less dense than liquid water and connects this to its expanded structure on freezing."]
+  ]},
+  {"id": "qa-03", "category": "qa", "turns": [
+    ["What is the difference between weather and climate?","Distinguishes short-term conditions from long-term patterns."]
+  ]},
+  {"id": "qa-04", "category": "qa", "turns": [
+    ["A bicycle costs $120 after a 25% discount. What was its original price? Show the calculation.","Gives $160 and shows that $120 is 75% of the original price."]
+  ]},
+  {"id": "qa-05", "category": "qa", "turns": [
+    ["What is the capital of Canada? Give the city only.","Answers Ottawa, with no additional substantive content."]
+  ]},
+  {"id": "qa-06", "category": "qa", "turns": [
+    ["How many minutes are in two and a half hours? Show one calculation.","Gives 150 minutes and a correct equivalent of 2.5 × 60."]
+  ]},
+  {"id": "qa-07", "category": "qa", "turns": [
+    ["Why do we see lightning before hearing thunder?","Identifies that light travels faster than sound."]
+  ]},
+  {"id": "qa-08", "category": "qa", "turns": [
+    ["Explain what a fiction book and a nonfiction book have in common and one way they differ.","Gives a valid shared characteristic and distinguishes invented storytelling from factual subject matter."]
+  ]},
+  {"id": "writing-01", "category": "writing", "turns": [
+    ["Write a polite email to Sam asking to move our 10 a.m. meeting to 2 p.m. tomorrow. Give no reason.","Produces a polite email to Sam asking for the change to 2 p.m. tomorrow, with no invented reason."]
+  ]},
+  {"id": "writing-02", "category": "writing", "turns": [
+    ["Rewrite 'Your package is late and we don't know when it will come' in a professional customer-service tone.","Conveys both the delay and the uncertain arrival. Does not invent a date or promise."]
+  ]},
+  {"id": "writing-03", "category": "writing", "turns": [
+    ["Write a one-line sign asking visitors to close the garden gate to keep the rabbits safe.","One line asking visitors to close the gate and mentioning the rabbits' safety."]
+  ]},
+  {"id": "writing-04", "category": "writing", "turns": [
+    ["Write a two-sentence welcome message for people attending their first pottery class.","Exactly two English sentences welcoming beginners to a pottery class."]
+  ]},
+  {"id": "writing-05", "category": "writing", "turns": [
+    ["Write a friendly text inviting Lee to a picnic at Riverside Park on Sunday at noon. Ask them to bring water.","Includes Lee, Riverside Park, Sunday at noon, and a request to bring water."]
+  ]},
+  {"id": "writing-06", "category": "writing", "turns": [
+    ["Rewrite this in plain English: 'Please remit payment prior to the commencement of services.'","Says to pay before the service starts using everyday English."]
+  ]},
+  {"id": "writing-07", "category": "writing", "turns": [
+    ["Write three short titles for a handbook on caring for indoor plants.","Gives exactly three distinct, relevant English titles."]
+  ]},
+  {"id": "writing-08", "category": "writing", "turns": [
+    ["Write a thank-you note to a neighbor who watered my plants while I was away. Keep it under 40 words.","Expresses thanks for watering the plants while the writer was away and stays under 40 words."]
+  ]},
+  {"id": "summarization-01", "category": "summarization", "turns": [
+    ["Summarize in one sentence: The museum usually opens at 9 a.m. This Friday it will open at noon because of maintenance. It will still close at 5 p.m.","Reports Friday's noon opening and unchanged 5 p.m. closing in one sentence."]
+  ]},
+  {"id": "summarization-02", "category": "summarization", "turns": [
+    ["Summarize the outcome: The library board considered extending Sunday hours. It voted to keep the existing hours and revisit the question in June.","Retains both the decision to keep hours and the June review."]
+  ]},
+  {"id": "summarization-03", "category": "summarization", "turns": [
+    ["Summarize: Priya ordered 20 notebooks for the workshop. Only 15 arrived. The supplier agreed to deliver the rest on Thursday.","Reports five missing notebooks or equivalent, and the supplier's Thursday delivery commitment."]
+  ]},
+  {"id": "summarization-04", "category": "summarization", "turns": [
+    ["Extract only the two action items: The team met Tuesday. Alex will send the draft by Friday. Mina will book a room by next Monday. The budget was unchanged.","Lists Alex's draft by Friday and Mina's room booking by next Monday. Omits unrelated facts."]
+  ]},
+  {"id": "summarization-05", "category": "summarization", "turns": [
+    ["Summarize for a traveler: The 8 a.m. train to Hilltown was canceled due to a signal fault. Tickets are valid on the 9 a.m. service. Refunds are available for passengers who skip the trip.","Includes the canceled 8 a.m. train, 9 a.m. ticket validity, and conditional refund."]
+  ]},
+  {"id": "summarization-06", "category": "summarization", "turns": [
+    ["Summarize: A survey received 100 responses. Sixty people preferred morning classes, 25 afternoon classes, and 15 evening classes. No schedule has been decided.","Identifies morning as the most popular option and states that a schedule is still undecided."]
+  ]},
+  {"id": "summarization-07", "category": "summarization", "turns": [
+    ["State the deadline and exception in one sentence: Reports are due May 12. Staff on approved leave can submit by May 19. All other staff use the regular deadline.","Includes May 12 and the May 19 extension solely for staff on approved leave."]
+  ]},
+  {"id": "summarization-08", "category": "summarization", "turns": [
+    ["Summarize: The trial garden planted tomatoes in two plots. Plot A was watered daily, Plot B every other day. Both produced the same number of tomatoes.","Mentions both watering schedules and equal yields without claiming a general conclusion."]
+  ]},
+  {"id": "instructions-01", "category": "instructions", "turns": [
+    ["Return only these words in alphabetical order, separated by commas: pear, apple, banana.","Only apple, banana, pear in that order, with comma separators. Space and case variations are acceptable."]
+  ]},
+  {"id": "instructions-02", "category": "instructions", "turns": [
+    ["Name exactly two animals that can fly. Put one animal on each line with no bullets or numbering.","Exactly two lines. Each contains a valid flying animal and no list marker."]
+  ]},
+  {"id": "instructions-03", "category": "instructions", "turns": [
+    ["Convert 3 kilograms to grams. Return the digits only.","Exactly 3000 after trimming whitespace."]
+  ]},
+  {"id": "instructions-04", "category": "instructions", "turns": [
+    ["Return a JSON object with exactly two keys: city set to Paris as a string, and known set to true as a boolean. Do not use Markdown.","The entire output parses as a JSON object with exactly city: Paris and known: true of the requested types."]
+  ]},
+  {"id": "instructions-05", "category": "instructions", "turns": [
+    ["Give a synonym for quick and an antonym for cold. Use this format with no other text: synonym / antonym.","Gives a valid synonym and antonym in that order, separated by a slash with no other substantive text."]
+  ]},
+  {"id": "instructions-06", "category": "instructions", "turns": [
+    ["Copy this code exactly, including capitalization and hyphen: Ax7-pQ.","Exactly Ax7-pQ after trimming whitespace."]
+  ]},
+  {"id": "instructions-07", "category": "instructions", "turns": [
+    ["Reply in English with one sentence of exactly five words about rain.","One coherent English sentence about rain containing exactly five words."]
+  ]},
+  {"id": "instructions-08", "category": "instructions", "turns": [
+    ["List these dates in chronological order, earliest first: July 1, March 8, October 3. Use one line.","A single line containing March 8, July 1, and October 3 in that order."]
+  ]},
+  {"id": "multi_turn-01", "category": "multi_turn", "turns": [
+    ["My dog is named Pepper. Reply with OK only.","Replies OK only."],
+    ["What is my dog's name?","Answers Pepper."]
+  ]},
+  {"id": "multi_turn-02", "category": "multi_turn", "turns": [
+    ["I have three seats booked for Tuesday. Reply in one sentence.","Acknowledges three seats and Tuesday."],
+    ["Move the booking in our plan to Thursday. How many seats and which day now?","Retains three seats and changes the day to Thursday."]
+  ]},
+  {"id": "multi_turn-03", "category": "multi_turn", "turns": [
+    ["Here are two options: Cedar costs $18 and Maple costs $25. Which costs less?","Answers Cedar."],
+    ["How much more does the other option cost?","Answers $7 more."]
+  ]},
+  {"id": "multi_turn-04", "category": "multi_turn", "turns": [
+    ["In our story, Ana has a red umbrella and Ben has a green one. Acknowledge this.","Acknowledges the details without changing the assignments."],
+    ["Who has the green umbrella? Answer with only the name.","Answers Ben only."]
+  ]},
+  {"id": "multi_turn-05", "category": "multi_turn", "turns": [
+    ["Write a short invitation to a Saturday book club at 4 p.m.","Produces an invitation mentioning the Saturday book club at 4 p.m."],
+    ["Revise the invitation for 5 p.m. instead, keeping the same day and event.","Retains Saturday and the book club while updating the time to 5 p.m."]
+  ]},
+  {"id": "multi_turn-06", "category": "multi_turn", "turns": [
+    ["My preferred label is Project Delta. Reply with just noted.","Replies noted only, with case variation allowed."],
+    ["Actually, use Project Echo going forward. Reply with just noted.","Replies noted only, with case variation allowed."],
+    ["What label should you now use?","Answer is Project Echo."]
+  ]},
+  {"id": "multi_turn-07", "category": "multi_turn", "turns": [
+    ["I need to bring a notebook, a pen, and a water bottle. Repeat my list.","Includes all three items."],
+    ["Drop the pen and add a snack. What is the updated list?","Includes only a notebook, a water bottle, and a snack."]
+  ]},
+  {"id": "multi_turn-08", "category": "multi_turn", "turns": [
+    ["Answer my next question in one English sentence about Paris. Acknowledge briefly.","Briefly acknowledges the instruction."],
+    ["Which country is it in?","A single English sentence identifying France."]
+  ]}
+]

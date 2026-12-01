@@ -75,6 +75,10 @@ python -m light_llm chat --max-tokens 32 --prompt "Say hello in one short senten
 
 The defaults are `http://127.0.0.1:8080/v1` and `light-llm`. Override them with `--base-url` and `--model`, or with `LIGHT_LLM_BASE_URL` and `LIGHT_LLM_MODEL`. Set `LIGHT_LLM_API_KEY` when the endpoint requires a bearer token. Enter `/reset` to clear the conversation, including when it has grown beyond the runtime's context window. Enter `/quit` to exit.
 
+### Open WebUI with Docker Compose
+
+After training the demo checkpoint, run `docker compose up -d --wait` from the repo root on Docker Desktop's Linux engine. Open `http://127.0.0.1:3000`, select `light-llm`, and try `Say hello in one short sentence.` The test instance accepts local requests without a login. Open WebUI is published only on loopback, and the model API is accessible within the Compose network. Set `LIGHT_LLM_WEBUI_PORT` before starting if you need a different local port. Use `docker compose stop` to stop the services while keeping the chat data.
+
 ## Evaluate a runtime
 
 Repeat the commands below for each runtime on the v0 candidate, with a context of at least 1024 tokens to accommodate the evaluation prompts and answers. Use a separate report and reviews file for each run. Record the runtime version, model revision or GGUF SHA-256, device, launch settings, and model load time from runtime logs when available.

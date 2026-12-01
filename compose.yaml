@@ -45,6 +45,7 @@ services:
       CORS_ALLOW_ORIGIN: "http://127.0.0.1:${LIGHT_LLM_WEBUI_PORT:-3000};http://localhost:${LIGHT_LLM_WEBUI_PORT:-3000}"
       OFFLINE_MODE: "True"
       ENABLE_OLLAMA_API: "False"
+      ENABLE_MEMORIES: "False"
       OPENAI_API_BASE_URL: http://vllm:8000/v1
       DEFAULT_MODELS: light-llm
       DEFAULT_MODEL_PARAMS: >-

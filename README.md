@@ -144,3 +144,5 @@ python -m training sft --data .local/dolly-v1/train.jsonl --validation .local/do
 ```
 
 When using a different tokenizer, filter each existing split independently with `python -m training.filter_context --data INPUT --checkpoint CHECKPOINT --output OUTPUT`. Keep the original train/validation membership so examples used in pretraining remain outside validation.
+
+To give short conversational examples greater weight in a pilot without changing the validation split, use `python -m training.mix_sft --instructions .local/dolly-v1/train.jsonl --conversation .local/sft-combined.jsonl --repeat 20 --output .local/sft-balanced-v1.jsonl`. Repeated rows are training samples, so their count does not represent new information. Keep the independent validation and test splits out of this mixture.

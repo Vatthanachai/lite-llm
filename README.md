@@ -14,6 +14,15 @@ python -m training sft --data training/demo/sft.jsonl --validation training/demo
 
 The demo data consists of original examples for validating the pipeline. The model uses a 256-token context and two 32-dimensional attention heads, a width supported by the vLLM CPU backend. Its held-out losses are diagnostics for the run. Store real pretraining data as JSONL with one `{"text": "..."}` document per line. Store chat data as JSONL with one `{"messages": [{...}]}` conversation per line. Chat roles alternate between user and assistant, with an optional initial system message. Only assistant spans and their end tokens contribute to the supervised loss. Training stages save their model, tokenizer, chat template, and metrics to new directories.
 
+The additional `training/demo/sft-expanded.jsonl` contains 100 original English conversations covering greetings, assistant capabilities, simple questions and writing. To train using both sets in PowerShell, combine the JSONL files and train a new candidate:
+
+```powershell
+python -c "from pathlib import Path; a=Path('training/demo/sft.jsonl').read_text(encoding='utf-8'); b=Path('training/demo/sft-expanded.jsonl').read_text(encoding='utf-8'); Path('.local/sft-combined.jsonl').write_text(a.rstrip() + '\n' + b, encoding='utf-8')"
+python -m training sft --data .local/sft-combined.jsonl --validation training/demo/sft-validation.jsonl --checkpoint .local/light-base --output .local/light-chat-expanded --steps 4000 --learning-rate 0.0005
+```
+
+The expanded demo includes the prompt `Hi, good morning` from a reported failure. Treat that prompt as a training example when evaluating this candidate. Compare held-out prompts and validation loss before using a candidate in the running service.
+
 ## Export and serve
 
 Keep the local `.local/light-chat` directory with Safetensors for vLLM. Convert the same checkpoint to GGUF for llama.cpp and Ollama using a checkout of [llama.cpp](https://github.com/ggml-org/llama.cpp) and its converter dependencies. Record the converter version alongside the resulting model.

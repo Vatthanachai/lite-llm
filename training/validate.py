@@ -1,6 +1,7 @@
 """Measure held-out loss for one or more training checkpoints."""
 import argparse
 import json
+import math
 from pathlib import Path
 
 from .__main__ import IGNORE, batch, chat_examples, pretraining_examples
@@ -41,6 +42,8 @@ def main():
                 targets += count
         if not targets:
             raise ValueError("validation has no targets")
+        if not math.isfinite(loss_sum):
+            raise ValueError(f"{checkpoint}: non-finite validation loss")
         result = {"checkpoint": str(checkpoint), "validation_loss": loss_sum / targets, "targets": targets}
         print(json.dumps(result), flush=True)
         results.append(result)

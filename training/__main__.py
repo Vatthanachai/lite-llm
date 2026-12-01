@@ -299,7 +299,7 @@ def execute(args):
             "model_config": model.config.to_dict(), **metrics,
         }
         save_checkpoint(args.output, model, tokenizer, report)
-    print(json.dumps(report, indent=2))
+    print(json.dumps({key: value for key, value in report.items() if key != "model_config"}, indent=2))
 
 
 def main():

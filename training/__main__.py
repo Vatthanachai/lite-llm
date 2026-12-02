@@ -273,8 +273,8 @@ def execute(args):
             if not args.checkpoint.is_dir():
                 raise ValueError("SFT requires a checkpoint directory created by pretrain")
             metadata = json.loads((args.checkpoint / "training.json").read_text(encoding="utf-8"))
-            if metadata.get("stage") != "pretrain":
-                raise ValueError("SFT requires a checkpoint created by pretrain")
+            if metadata.get("stage") not in ("pretrain", "sft"):
+                raise ValueError("SFT requires a checkpoint created by pretrain or SFT")
             tokenizer = LlamaTokenizerFast.from_pretrained(args.checkpoint, local_files_only=True)
             model = LlamaForCausalLM.from_pretrained(args.checkpoint, local_files_only=True)
             load_examples = chat_examples
